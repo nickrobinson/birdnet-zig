@@ -83,30 +83,17 @@ pub fn build(b: *std.Build) void {
         }),
     });
 
-    const lib = b.addLibrary(.{
-        .name = "miniaudio",
-        .linkage = .static,
-        .root_module = b.createModule(.{
-            .target = target,
-            .optimize = optimize,
-            .link_libc = true,
-        }),
-    });
-    lib.root_module.addCSourceFile(.{
-        .file = b.path("vendor/miniaudio/miniaudio.c"),
-    });
+    const ma = b.dependency("miniaudio", .{});
 
-    const translated = b.addTranslateC(.{
-        .root_source_file = b.path("vendor/miniaudio/miniaudio.h"),
+    const ma_c = b.addTranslateC(.{
+        .root_source_file = ma.path("miniaudio.h"),
         .target = target,
         .optimize = optimize,
         .link_libc = true,
     });
 
-    const ma = translated.createModule();
-    ma.linkLibrary(lib);
-
-    exe.root_module.addImport("ma", ma);
+    mod.addImport("c", ma_c.createModule());
+    mod.addCSourceFile(.{ .file = ma.path("miniaudio.c"), .flags = &.{"-fno-sanitize=undefined"} });
 
     // This declares intent for the executable to be installed into the
     // install prefix when running `zig build` (i.e. when executing the default
